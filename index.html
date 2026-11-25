@@ -46,6 +46,7 @@
   <main>
     <!-- CATAT -->
     <section class="view" data-view="catat">
+      <button id="daily-mini" type="button" class="daily-mini" data-goto="ringkasan" hidden></button>
       <form id="entry-form" autocomplete="off" novalidate>
         <div class="seg" role="radiogroup" aria-label="Jenis catatan">
           <span class="seg-pill" aria-hidden="true"></span>
@@ -135,6 +136,8 @@
         <p>Belum ada ringkasan. Tekan tombol sinkron saat online, ya.</p>
       </div>
       <div id="summary-body">
+        <div id="daily-card" class="card daily" hidden></div>
+
         <div class="card hero">
           <div class="hero-top">
             <div>

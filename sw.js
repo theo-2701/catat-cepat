@@ -2,7 +2,7 @@
  * Bump VERSION (and APP_VERSION in app.js) on every deploy so phones pick up the new files.
  * Requests to the Apps Script API are cross-origin and never touched here. */
 // shortcut: cache-first means a deploy reaches phones only after a VERSION bump, switch to stale-while-revalidate if bumps get forgotten.
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const PREFIX = 'catat-cepat-shell-';
 const CACHE = PREFIX + VERSION;
 // Mascot extension and wallet logo files each live in one place; the worker reads the same files as the page.

@@ -167,6 +167,20 @@ Semua 5 file harus ada, karena service worker menyimpannya untuk dipakai offline
 
 Sebelum sinkron pertama, daftar dompet dan kategori memakai daftar bawaan di `FALLBACK` (awal `app.js`). Dompetnya sesuai sheet. Nama kategori di sana hanya contoh: setelah sinkron pertama, daftar diganti dengan yang dari sheet. Sesuaikan `FALLBACK` jika ingin tampilan pertama sudah tepat.
 
+## Budget harian
+
+Kartu **Budget hari ini** (di atas form Catat dan di Ringkasan) menunjukkan budget hari ini, yang sudah terpakai, dan sisanya.
+
+- **Asal angka:** engine `dailySummary_()` di Apps Script (Api.gs) menyusun budget per tanggal untuk satu periode gajian, lalu mengirimnya sebagai `data.daily`. Sumbernya tab **PLANNER** periode berjalan dan tabel **Kegiatan rutin** di HARI LIBUR.
+  - Basis `× Hari Ngantor`: Senin–Jumat, kecuali tanggal di HARI LIBUR.
+  - Basis kegiatan (Gereja, Makan siang, Jajan, Jalan-jalan, …): hari yang dicentang di tabel Kegiatan rutin. "Potong Libur?" melewati tanggal libur.
+  - "Berapa kali" di bawah 1 (misalnya 0.5): hanya N kejadian **pertama** di periode, dengan N = bulat(kali × jumlah hari cocok). Contoh: Jalan-jalan 0.5 di hari Minggu = Minggu ke-1 dan ke-2.
+  - Basis `Flat/bulan` (tagihan, langganan, acara) tidak masuk budget harian.
+- **Terpakai:** transaksi Keluar hari itu yang kategorinya termasuk item harian, ditambah catatan yang belum terkirim.
+- **WFH/libur:** ketuk **Tandai WFH/libur hari ini** di Ringkasan. Item ngantor tidak dihitung hari itu. Tanda ini disimpan di HP saja.
+- **Tabung sisa:** mulai jam 19.00 (atau untuk sisa kemarin) muncul ajakan "Masukin ke Dana Darurat aja?". **Tabung sisa** membuka form Tabungan berisi jumlah sisa, goal Dana Darurat (bisa diganti), dan catatan `Sisa harian yyyy-mm-dd`. Catatan itulah yang membuat sisa hari itu dihitung sudah ditabung. **Nanti** menyembunyikan ajakan untuk tanggal itu.
+- Cek engine dari editor Apps Script: jalankan `testBudgetHarian`, lalu lihat Log eksekusi. Setelah mengubah kode Apps Script, buat **versi baru** di Terapkan → Kelola deployment.
+
 ## Kontrak API (untuk sisi Apps Script)
 
 Semua respons berupa JSON (`ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)`).
@@ -187,12 +201,16 @@ Apps Script menjawab lewat redirect 302 ke `googleusercontent.com`. `fetch` bias
   "recent": [{ "id": "TX-1", "date": "2026-10-31", "type": "Expense", "wallet": "Cash",
                "cat": "Makan & Minum", "amount": 25000, "notes": "Kopi", "goal": "", "icon": "🍜" }],
   "stats": { "monthIn": 9500000, "monthOut": 1020000, "todayOut": 25000, "daysSince": 0 },
-  "plan": [{ "category": "Makan & Minum", "planned": 2500000, "actual": 97000 }] } }
+  "plan": [{ "category": "Makan & Minum", "planned": 2500000, "actual": 97000 }],
+  "daily": { "start": "2026-11-25", "end": "2026-12-24", "today": "2026-11-26", "note": "Sisa harian",
+             "categories": ["Transportasi", "Makan & Minum"],
+             "days": [{ "date": "2026-11-26", "budget": 62000, "spent": 0, "saved": 0,
+                        "items": [{ "name": "Grab (Ngantor)", "amount": 32000, "category": "Transportasi", "wallet": "Superbank", "ngantor": true }] }] } } }
 ```
 
 `account` dan `holder` di `wallets` opsional (nomor rekening/HP dan atas nama untuk kartu dompet).
 
-Yang dipakai aplikasi: nama dan ikon kategori (chip), nama dompet, saldo, dan nomor (opsional), nama goal (pilihan Tabungan), `recent`, `stats.monthIn/monthOut/todayOut`, dan `plan`. Nama bulan diambil dari `today` (format `yyyy-mm-dd`). Untuk Transfer di `recent`, `goal` dibaca sebagai dompet tujuan (kolom Goal/Ke di sheet). Jika "Tabungan" atau "Transfer" ada di daftar `expense`, aplikasi menampilkannya di grup sendiri.
+Yang dipakai aplikasi: nama dan ikon kategori (chip), nama dompet, saldo, dan nomor (opsional), nama goal (pilihan Tabungan), `recent`, `stats.monthIn/monthOut/todayOut`, `plan`, dan `daily` (opsional; kalau tidak ada, kartu Budget hari ini disembunyikan). Nama bulan diambil dari `today` (format `yyyy-mm-dd`). Untuk Transfer di `recent`, `goal` dibaca sebagai dompet tujuan (kolom Goal/Ke di sheet). Jika "Tabungan" atau "Transfer" ada di daftar `expense`, aplikasi menampilkannya di grup sendiri.
 
 **Tambah**: `POST {url}` dengan header `Content-Type: text/plain;charset=utf-8` (supaya tidak ada CORS preflight). Di Apps Script, baca body dengan `JSON.parse(e.postData.contents)`.
 

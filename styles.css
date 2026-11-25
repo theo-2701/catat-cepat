@@ -279,6 +279,31 @@ input:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px c
 .bar.over > i { background: var(--neg); }
 .plan-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .8125rem; color: var(--muted); margin-top: 6px; }
 
+/* ---- Budget harian ---- */
+.daily-mini {
+  display: grid; gap: 6px; width: 100%; text-align: left; margin: 0 0 16px;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit;
+  transition: transform 160ms var(--ease-out);
+}
+.daily-mini:active { transform: scale(0.985); }
+.daily-mini .bar { margin-top: 0; height: 6px; }
+.dm-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dm-label { font-size: .875rem; color: var(--muted); font-weight: 600; }
+.dm-left { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-nudge { font-size: .8125rem; font-weight: 700; color: var(--green-fg); }
+.daily-sub { margin: 4px 0 0; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.daily-items { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: .9375rem; }
+.daily-items li { display: flex; justify-content: space-between; gap: 12px; }
+.daily-items .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.daily-off { margin-top: 14px; }
+.daily-off[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
+.daily-off svg { width: 16px; height: 16px; fill: currentColor; }
+.daily-nudge { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--green-bg); color: var(--green-fg); }
+.daily-nudge p { margin: 0; }
+.daily-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.small-btn.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.daily-next { margin-top: 12px; }
+
 .rows-total { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 4px 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---- Wallet: an Apple Wallet-style stack; a tapped card rises to the top and shows its details ---- */

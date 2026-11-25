@@ -4,7 +4,7 @@
  * Keep APP_VERSION in step with VERSION in sw.js. */
 'use strict';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 
 // Used until the first summary arrives from the server.
 // shortcut: category names here are placeholders, replace them with the sheet's real lists if the first-run view matters.
@@ -17,7 +17,7 @@ const FALLBACK = {
 const SAVING_CAT = 'Tabungan';
 const TRANSFER_CAT = 'Transfer';
 // shortcut: URL and token sit in localStorage (visible on an unlocked phone), move to a real sign-in if the app is ever shared.
-const LS = { url: 'cc.apiUrl', token: 'cc.token', mock: 'cc.mock', mockDown: 'cc.mockDown', lastSync: 'cc.lastSync', lastWallet: 'cc.lastWallet', accounts: 'cc.accounts' };
+const LS = { url: 'cc.apiUrl', token: 'cc.token', mock: 'cc.mock', mockDown: 'cc.mockDown', lastSync: 'cc.lastSync', lastWallet: 'cc.lastWallet', accounts: 'cc.accounts', dailyOff: 'cc.dailyOff', dailyDismiss: 'cc.dailyDismiss' };
 // shortcut: fixed batch size, lower it if Apps Script starts timing out on large backlogs.
 const BATCH_SIZE = 25;
 const TIMEOUT_MS = 30000;
@@ -735,6 +735,140 @@ function renderPlan(plan) {
   }) : [el('li', { class: 'hint' }, 'Belum ada rencana bulan ini.')]));
 }
 
+/* ---------- Budget harian ---------- */
+
+// shortcut: WFH marks and "Nanti" dismissals live in this phone's localStorage only; move them to the sheet if two phones ever share one account.
+function dateList(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) {
+    return [];
+  }
+}
+function setDateList(key, list) {
+  // Keep a few weeks only; older dates never matter again.
+  localStorage.setItem(key, JSON.stringify(list.slice().sort().slice(-40)));
+}
+
+function dailyNow() {
+  const s = state.summary;
+  const daily = s && s.daily && !s.daily.error ? s.daily : null;
+  const now = new Date();
+  const today = ymd(now);
+  const off = dateList(LS.dailyOff);
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return {
+    daily, today,
+    error: (s && s.daily && s.daily.error) || '',
+    status: dailyStatus(daily, today, state.outbox, off),
+    nudge: dailyNudge(daily, now, state.outbox, off, dateList(LS.dailyDismiss)),
+    tomorrow: dailyStatus(daily, ymd(next), [], off),
+  };
+}
+
+function dailyBar(st) {
+  const used = st.spent + st.saved;
+  const pct = st.budget > 0 ? Math.round((used / st.budget) * 100) : used > 0 ? 100 : 0;
+  return el('div', {
+    class: `bar${st.left < 0 ? ' over' : ''}`, role: 'progressbar', 'aria-label': 'Budget hari ini terpakai',
+    'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.min(pct, 100)),
+  }, el('i', { style: `transform:scaleX(${Math.min(pct, 100) / 100})` }));
+}
+
+function leftText(st) {
+  return st.left < 0 ? `lewat ${formatRp(-st.left)}` : `sisa ${formatRp(st.left)}`;
+}
+
+function renderDaily() {
+  const { daily, today, status: st, nudge, tomorrow, error } = dailyNow();
+  const early = new Date().getHours() < DAILY_NUDGE_HOUR;
+  const key = JSON.stringify([st, nudge, tomorrow, error, !!daily, early, state.outbox.length > 0]);
+  if (state.rendered.daily === key) return;
+  state.rendered.daily = key;
+
+  // Catat: one compact line, so the form stays first.
+  const mini = $('#daily-mini');
+  mini.hidden = !st;
+  if (st) {
+    mini.replaceChildren(...[
+      el('span', { class: 'dm-top' },
+        el('span', { class: 'dm-label' }, 'Budget hari ini'),
+        el('span', { class: `dm-left${st.left < 0 ? ' neg' : ''}` }, leftText(st))),
+      dailyBar(st),
+      nudge ? el('span', { class: 'dm-nudge' }, `Ada sisa ${formatRp(nudge.amount)}${nudge.when === 'yesterday' ? ' dari kemarin' : ''}. Tabung?`) : null,
+    ].filter(Boolean)); // replaceChildren would print a null as text
+    mini.setAttribute('aria-label', `Budget hari ini ${formatRp(st.budget)}, ${leftText(st)}. Buka Ringkasan.`);
+  }
+
+  // Ringkasan: the full card.
+  const card = $('#daily-card');
+  card.hidden = !st && !error;
+  if (!st) {
+    card.replaceChildren(...(error ? [el('p', { class: 'hint' }, `Budget harian belum bisa dihitung: ${error}`)] : []));
+    return;
+  }
+  const d = parseYmd(today);
+  card.replaceChildren(...[
+    el('p', { class: 'eyebrow' }, `Budget hari ini · ${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`),
+    el('h2', { class: 'hero-label' }, st.left < 0 ? 'Lewat budget' : 'Sisa hari ini'),
+    el('p', { class: `hero-num${st.left < 0 ? ' neg' : ''}` }, money(st.left)),
+    el('p', { class: 'daily-sub' }, `Terpakai ${formatRp(st.spent)} dari ${formatRp(st.budget)}${st.saved ? ` · ditabung ${formatRp(st.saved)}` : ''}`),
+    dailyBar(st),
+    st.items.length
+      ? el('ul', { class: 'daily-items' }, st.items.map((it) => el('li', {},
+        el('span', {}, it.name), el('span', { class: 'num' }, formatRp(it.amount)))))
+      : el('p', { class: 'hint' }, st.off ? 'Hari ini WFH/libur: budget ngantor tidak dihitung.' : 'Tidak ada pengeluaran rutin terjadwal hari ini.'),
+    st.canOff ? el('button', {
+      type: 'button', class: 'chip daily-off', 'aria-pressed': String(st.off), dataset: { dailyOff: '' },
+    }, st.off ? icon('check') : null, st.off ? 'WFH/libur hari ini' : 'Tandai WFH/libur hari ini') : null,
+    nudge ? el('div', { class: 'daily-nudge', role: 'status' },
+      el('p', {}, el('b', {}, `Ada sisa ${formatRp(nudge.amount)}${nudge.when === 'yesterday' ? ' dari kemarin' : ''} nih!`), ' Masukin ke Dana Darurat aja?'),
+      el('div', { class: 'daily-actions' },
+        el('button', { type: 'button', class: 'small-btn is-primary', dataset: { dailySave: '' } }, 'Tabung sisa'),
+        el('button', { type: 'button', class: 'small-btn', dataset: { dailyLater: '' } }, 'Nanti')))
+      : st.left > 0 && early
+        ? el('p', { class: 'hint' }, `Mulai jam ${DAILY_NUDGE_HOUR}.00, sisa budget hari ini bisa langsung ditabung dari sini.`) : null,
+    tomorrow ? el('p', { class: 'hint daily-next' }, `Besok: ${formatRp(tomorrow.budget)}${tomorrow.items.length ? ` · ${tomorrow.items.map((i) => i.name).join(', ')}` : ''}`) : null,
+    state.outbox.length ? el('p', { class: 'hint' }, 'Catatan yang belum terkirim sudah ikut dihitung.') : null,
+  ].filter(Boolean));
+}
+
+function toggleDailyOff() {
+  const today = ymd(new Date());
+  const off = dateList(LS.dailyOff);
+  setDateList(LS.dailyOff, off.includes(today) ? off.filter((x) => x !== today) : off.concat(today));
+  renderDaily();
+}
+
+function dismissNudge() {
+  const { nudge } = dailyNow();
+  if (!nudge) return;
+  setDateList(LS.dailyDismiss, dateList(LS.dailyDismiss).concat(nudge.date));
+  renderDaily();
+  toast('Oke, sisanya dibiarkan dulu.');
+}
+
+/** Opens Catat as a Tabungan entry for the leftover. The goal is only a suggestion: the user still picks. */
+function startDailySaving() {
+  const { daily, nudge } = dailyNow();
+  if (!nudge) return;
+  const { goals } = lists();
+  resetForm();
+  Object.assign(state, {
+    mode: 'move', category: SAVING_CAT, notesOpen: true, editing: null,
+    goal: goals.find((g) => /dana\s*darurat/i.test(g)) || goals[0] || '',
+    dateMode: nudge.when === 'yesterday' ? 'yesterday' : 'today',
+  });
+  $('#amount').value = String(nudge.amount);
+  if (!goals.length) $('#goal').value = 'Dana Darurat';
+  $('#notes').value = `${(daily && daily.note) || DAILY_NOTE} ${nudge.date}`;
+  goto('catat');
+  renderAmountPreview();
+  renderForm();
+  toast('Cek goal dan dompetnya, lalu Simpan.');
+}
+
 /* ---------- Wallet cards ---------- */
 
 function walletCard(w) {
@@ -1035,6 +1169,7 @@ function renderAll() {
   renderHeader();
   renderForm();
   renderSummary();
+  renderDaily();
   renderRecent();
 }
 
@@ -1088,6 +1223,9 @@ function bindEvents() {
       await reloadOutbox();
       return renderAll();
     }
+    if ('dailyOff' in d) return toggleDailyOff();
+    if ('dailySave' in d) return startDailySaving();
+    if ('dailyLater' in d) return dismissNudge();
     if (!t.closest('#entry-form')) return;
     if (d.mode) {
       if (d.mode === state.mode) return;

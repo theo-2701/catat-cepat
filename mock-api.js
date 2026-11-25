@@ -83,6 +83,41 @@
   }
   function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }
 
+  // Same shape as dailySummary_() in Api.gs: one payday period (25th to 24th) of per-date budgets.
+  function daily(db, today) {
+    const t = new Date(today);
+    const start = new Date(t.getFullYear(), t.getMonth() - (t.getDate() >= 25 ? 0 : 1), 25);
+    const end = new Date(start.getFullYear(), start.getMonth() + 1, 24);
+    const ngantor = [['Grab (Ngantor)', 32000, 'Transportasi'], ['KRL (Ngantor)', 10000, 'Transportasi'], ['Angkot (Ngantor)', 5000, 'Transportasi']];
+    const byDay = {
+      1: [['Jajan (Ngantor)', 5000, 'Makan & Minum']], 2: [['Makan (Ngantor)', 15000, 'Makan & Minum']],
+      3: [['Jajan (Ngantor)', 5000, 'Makan & Minum']], 4: [['Makan (Ngantor)', 15000, 'Makan & Minum']],
+      6: [['Makanan anjing', 30000, 'Belanja']],
+      0: [['Grab (Gereja)', 55000, 'Transportasi'], ['KRL (Gereja)', 10000, 'Transportasi'], ['Makan/Jajan', 50000, 'Makan & Minum'], ['Persembahan', 25000, 'Donasi/Persembahan']],
+    };
+    let sundays = 0;
+    const days = [];
+    for (let d = new Date(start); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const w = d.getDay();
+      const items = [];
+      if (w >= 1 && w <= 5) for (const [name, amount, category] of ngantor) items.push({ name, amount, category, wallet: 'Superbank', ngantor: true });
+      for (const [name, amount, category] of byDay[w] || []) items.push({ name, amount, category, wallet: 'Superbank', ngantor: false });
+      if (w === 0 && ++sundays <= 2) items.push({ name: 'Jalan-Jalan', amount: 250000, category: 'Jalan-Jalan', wallet: 'Seabank', ngantor: false });
+      const date = ymd(d);
+      const cats = ['Transportasi', 'Makan & Minum', 'Belanja', 'Donasi/Persembahan', 'Jalan-Jalan'];
+      const onDay = db.tx.filter((x) => x.date === date);
+      days.push({
+        date,
+        budget: items.reduce((a, it) => a + it.amount, 0),
+        spent: onDay.filter((x) => x.type === 'Expense' && cats.includes(x.category)).reduce((a, x) => a + x.amount, 0),
+        saved: onDay.filter((x) => x.type === 'Saving' && String(x.notes).startsWith('Sisa harian')).reduce((a, x) => a + x.amount, 0),
+        items,
+      });
+    }
+    return { tab: 'PLANNER Demo', start: ymd(start), end: ymd(end), today, note: 'Sisa harian',
+      categories: ['Transportasi', 'Makan & Minum', 'Belanja', 'Donasi/Persembahan', 'Jalan-Jalan'], days };
+  }
+
   function summary(db) {
     const today = ymd(new Date());
     const monthTx = db.tx.filter((t) => t.date.slice(0, 7) === today.slice(0, 7));
@@ -124,6 +159,7 @@
         planned,
         actual: monthTx.filter((t) => t.type === 'Expense' && t.category === category).reduce((a, t) => a + t.amount, 0),
       })),
+      daily: daily(db, today),
     };
   }
 

@@ -155,3 +155,58 @@ function catColor(name) {
   for (const ch of String(name || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   return TAG_COLORS[h % TAG_COLORS.length];
 }
+
+/* ---------- Budget harian (engine di Sheet, lihat data.daily) ---------- */
+
+const DAILY_NOTE = 'Sisa harian';
+const DAILY_NUDGE_HOUR = 19; // from this hour, today's leftover is offered for saving
+
+/**
+ * One day's budget from summary.daily plus entries still waiting on this phone.
+ * daily: { note, categories, days: [{ date, budget, spent, saved, items: [{ name, amount, category, ngantor }] }] }
+ * off: dates this phone marked WFH/libur; "× Hari Ngantor" items (ngantor: true) drop out on those days.
+ * Returns null when the plan has no entry for that date.
+ */
+function dailyStatus(daily, date, outbox, off) {
+  if (!daily || !Array.isArray(daily.days)) return null;
+  const day = daily.days.find((d) => d.date === date);
+  if (!day) return null;
+  const all = Array.isArray(day.items) ? day.items : [];
+  const isOff = (off || []).includes(date);
+  const items = all.filter((it) => !(isOff && it.ngantor));
+  const budget = items.reduce((a, it) => a + (Number(it.amount) || 0), 0);
+  const cats = new Set(daily.categories || []);
+  const note = daily.note || DAILY_NOTE;
+  let spent = Number(day.spent) || 0;
+  let saved = Number(day.saved) || 0;
+  for (const it of outbox || []) {
+    if (it.date !== date) continue;
+    if (it.type === 'Expense' && cats.has(it.category)) spent += Number(it.amount) || 0;
+    if (it.type === 'Saving' && String(it.notes || '').startsWith(note)) saved += Number(it.amount) || 0;
+  }
+  return {
+    date, budget, spent, saved, items, off: isOff,
+    canOff: all.some((it) => it.ngantor),
+    left: budget - spent - saved,
+    over: Math.max(0, spent - budget),
+  };
+}
+
+/**
+ * Which leftover to offer for saving: today's from DAILY_NUDGE_HOUR on, otherwise yesterday's.
+ * Dates in `dismissed` were waved off with "Nanti". Returns { date, amount, when } or null.
+ */
+function dailyNudge(daily, now, outbox, off, dismissed) {
+  const skip = new Set(dismissed || []);
+  const today = ymd(now);
+  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const cands = [];
+  if (now.getHours() >= DAILY_NUDGE_HOUR) cands.push([today, 'today']);
+  cands.push([ymd(y), 'yesterday']);
+  for (const [date, when] of cands) {
+    if (skip.has(date)) continue;
+    const s = dailyStatus(daily, date, outbox, off);
+    if (s && s.left > 0) return { date, amount: s.left, when };
+  }
+  return null;
+}
