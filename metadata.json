@@ -1,0 +1,6 @@
+{
+  "name": "OwaWink",
+  "description": "OwaWink — Pencatat keuangan cepat yang terhubung dengan Money Tracker Excel & Spreadsheet, ditemani maskot anjing tricolor OwaWink.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

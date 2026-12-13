@@ -1,0 +1,216 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * OwaWink Unified Brand Design System
+ * Inspired by OwaWink's 3-tone tricolor dog mascot:
+ *   Tone 1 — Deep Espresso / Charcoal (#1C1714)
+ *   Tone 2 — Caramel Amber Accent (#B85D19)
+ *   Tone 3 — Warm Ivory / Porcelain (#FAF8F5)
+ */
+:root {
+  --bg: #FAF8F5;
+  --surface: #FFFFFF;
+  --surface-subtle: #F3EFE9;
+  --surface-hover: #EDE7DE;
+  --ink: #1C1714;
+  --ink-secondary: #5A5149;
+  --ink-muted: #7C7268;
+  --border: #E7E0D6;
+  --border-strong: #D4C9BA;
+
+  /* Single standardized brand accent across all 5 pages */
+  --brand: #B85D19;
+  --brand-hover: #9B4C12;
+  --brand-soft: #FDF2E9;
+  --brand-soft-border: #F2D3B8;
+  --brand-ink: #8C410C;
+  --brand-on: #FFFFFF;
+
+  /* Strictly semantic financial data states */
+  --positive: #15803D;
+  --positive-soft: #ECFDF3;
+  --negative: #C2362B;
+  --negative-soft: #FEF2F2;
+  --warning: #B45309;
+  --warning-soft: #FFFBEB;
+
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.dark {
+  --bg: #14110F;
+  --surface: #1D1916;
+  --surface-subtle: #26211D;
+  --surface-hover: #302A25;
+  --ink: #F5F0EA;
+  --ink-secondary: #C6BCB2;
+  --ink-muted: #988D82;
+  --border: #2E2823;
+  --border-strong: #403831;
+
+  --brand: #E08238;
+  --brand-hover: #EB934D;
+  --brand-soft: #2D1F14;
+  --brand-soft-border: #52341D;
+  --brand-ink: #F5AD70;
+  --brand-on: #14110F;
+
+  --positive: #4ADE80;
+  --positive-soft: #132A1C;
+  --negative: #F87171;
+  --negative-soft: #2E1616;
+  --warning: #FBBF24;
+  --warning-soft: #2B2212;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    min-height: 100dvh;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .font-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes owawink-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-8px) scale(1.06) rotate(-2deg); }
+  65% { transform: translateY(1px) scale(0.98) rotate(1deg); }
+}
+
+@keyframes owawink-breathe {
+  0%, 100% { transform: translateY(0) scaleX(1) scaleY(1) rotate(0deg); }
+  50% { transform: translateY(-1.5px) scaleX(1.015) scaleY(1.022) rotate(0.6deg); }
+}
+
+@keyframes owawink-pant {
+  0%, 100% { transform: translateY(0) scaleX(1) scaleY(1) rotate(0deg); }
+  30% { transform: translateY(-1.5px) scaleX(1.016) scaleY(1.024) rotate(-0.6deg); }
+  55% { transform: translateY(0.4px) scaleX(0.995) scaleY(0.99) rotate(0.3deg); }
+  80% { transform: translateY(-1.5px) scaleX(1.016) scaleY(1.024) rotate(0.6deg); }
+}
+
+@keyframes owawink-tail-wag {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  22% { transform: translateY(-1px) rotate(-2.2deg) scale(1.012); }
+  50% { transform: translateY(0) rotate(2.2deg) scale(1.012); }
+  78% { transform: translateY(-1px) rotate(-1.6deg) scale(1.008); }
+}
+
+@keyframes owawink-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes card-shine-sweep {
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  30% { opacity: 0.45; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+}
+
+.animate-owawink-bounce {
+  animation: owawink-bounce 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-owawink-breathe {
+  transform-origin: center bottom;
+  animation: owawink-breathe 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-owawink-pant {
+  transform-origin: center bottom;
+  animation: owawink-pant 1150ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-owawink-tail-wag {
+  transform-origin: center bottom;
+  animation: owawink-tail-wag 920ms ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-fade-in {
+  animation: owawink-fade-in 180ms ease-out;
+}
+
+.card-shine-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+  pointer-events: none;
+  animation: card-shine-sweep 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Custom OwaWink Scrollbar (no raw browser default chrome) */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand);
+}
+
+/* Remove native search cancel button to use OwaWink custom clear control */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-owawink-bounce,
+  .animate-owawink-breathe,
+  .animate-owawink-pant,
+  .animate-owawink-tail-wag,
+  .animate-fade-in,
+  .card-shine-active::after {
+    animation: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
