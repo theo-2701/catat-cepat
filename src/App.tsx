@@ -70,6 +70,21 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
+/**
+ * First run after the switch from Catat Cepat (same GitHub Pages origin, so the same localStorage):
+ * reuse its Apps Script URL and token instead of starting in demo mode.
+ */
+function legacyCatatCepatSettings(): AppSettings {
+  try {
+    const url = (localStorage.getItem('cc.apiUrl') || '').trim();
+    const token = localStorage.getItem('cc.token') || '';
+    if (url && token) return { url, token, mock: localStorage.getItem('cc.mock') === '1', mockDown: false };
+  } catch {
+    /* storage blocked: fall through to demo */
+  }
+  return { url: '', token: '', mock: true, mockDown: false };
+}
+
 interface ToastState {
   id: number;
   message: string;
@@ -101,12 +116,7 @@ export default function App() {
   });
 
   const [settings, setSettings] = useState<AppSettings>(() => {
-    const base = readJson<AppSettings>(LS.settings, {
-      url: '',
-      token: '',
-      mock: true,
-      mockDown: false,
-    });
+    const base = readJson<AppSettings>(LS.settings, legacyCatatCepatSettings());
     const params = new URLSearchParams(window.location.search);
     if (params.has('mock')) {
       base.mock = params.get('mock') !== '0';

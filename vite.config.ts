@@ -4,8 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
+    // GitHub Pages serves the app at https://theo-2701.github.io/catat-cepat/
+    base: command === 'build' ? '/catat-cepat/' : '/',
     plugins: [
       react(),
       tailwindcss(),

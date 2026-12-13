@@ -1,20 +1,39 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# OwaWink – Money Tracker
 
-# Run and deploy your AI Studio app
+Pencatat transaksi cepat untuk **Theo's Finance Tracker & Planner** (Google Sheet), ditemani maskot OwaWink.
+Dibuat dengan React + Vite + Tailwind. Versi lama (Catat Cepat, vanilla PWA) tersimpan di branch `v1.4.0`.
 
-This contains everything you need to run your app locally.
+Live: https://theo-2701.github.io/catat-cepat/
 
-View your app in AI Studio: https://ai.studio/apps/d8193691-53a2-46b1-8a51-4fc715ee65a8
+## Jalankan di komputer
 
-## Run Locally
+```bash
+npm install
+npm run dev        # http://localhost:3000, mode demo aktif bawaan
+npm run lint       # cek TypeScript
+npx tsx --test src/utils/financeCore.test.ts src/utils/walletMeta.test.ts
+npm run build      # hasil di dist/, dengan base /catat-cepat/
+npm run preview    # buka hasil build di http://localhost:4173/catat-cepat/
+```
 
-**Prerequisites:**  Node.js
+## Deploy
 
+Setiap push ke `main` menjalankan `.github/workflows/deploy.yml`: install, cek TypeScript, tes, build, lalu terbit ke GitHub Pages.
+Di repository, **Settings → Pages → Source** harus **GitHub Actions**.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- `base` di `vite.config.ts` = `/catat-cepat/` (nama repository). Kalau nama repository berubah, ubah juga di sana.
+- File di `public/` (logo bank, ikon, manifest, `sw.js`) dipanggil lewat `import.meta.env.BASE_URL`, bukan `/...`, supaya tetap jalan di sub-folder.
+- Gambar di `src/assets` di-`import`, supaya ikut ter-build.
+
+## Pasang di HP
+
+Buka alamat live di Chrome, lalu **⋮ → Tambahkan ke layar utama**.
+`public/sw.js` menyimpan aplikasi untuk dibuka offline. Worker ini memakai alamat yang sama dengan worker Catat Cepat lama, jadi HP yang sudah memasang Catat Cepat otomatis pindah ke OwaWink saat aplikasi dibuka berikutnya, dan cache lama dihapus.
+
+## Sambungan ke Sheet
+
+Pengaturan → tempel **URL web app (/exec)** dan **token rahasia** dari Apps Script.
+Saat pertama dibuka di HP yang sebelumnya memakai Catat Cepat, URL dan token lama dipakai otomatis (localStorage satu origin).
+Antrean transaksi Catat Cepat yang **belum terkirim tidak ikut pindah**: kirim dulu di versi lama sebelum pindah.
+
+API yang dipakai sama dengan versi lama: `POST {action: 'summary' | 'add', token}` ke Apps Script (lihat `src/utils/mockApi.ts`).
