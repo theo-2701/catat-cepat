@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MascotMood } from '../types/finance';
+// Imported (not '/src/...' strings) so Vite copies them into the production build.
+import idleImg from '../assets/images/owawink_mascot_idle_cutout.png';
+import pantImg from '../assets/images/owawink_mascot_pant_cutout.png';
+import pantSmileImg from '../assets/images/owawink_mascot_pant_smile_cutout.png';
+import happyImg from '../assets/images/owawink_mascot_happy_cutout.png';
+import waveImg from '../assets/images/owawink_mascot_wave_cutout.png';
+import worriedImg from '../assets/images/owawink_mascot_worried_cutout.png';
+import sleepyImg from '../assets/images/owawink_mascot_sleepy_cutout.png';
 
 const MASCOT_IMAGES: Record<MascotMood, string> = {
-  idle: '/src/assets/images/owawink_mascot_idle_cutout.png',
-  pant: '/src/assets/images/owawink_mascot_pant_cutout.png',
-  pantSmile: '/src/assets/images/owawink_mascot_pant_smile_cutout.png',
-  happy: '/src/assets/images/owawink_mascot_happy_cutout.png',
-  wave: '/src/assets/images/owawink_mascot_wave_cutout.png',
-  worried: '/src/assets/images/owawink_mascot_worried_cutout.png',
-  sleepy: '/src/assets/images/owawink_mascot_sleepy_cutout.png',
+  idle: idleImg,
+  pant: pantImg,
+  pantSmile: pantSmileImg,
+  happy: happyImg,
+  wave: waveImg,
+  worried: worriedImg,
+  sleepy: sleepyImg,
 };
 
 const MOOD_LABELS: Record<MascotMood, string> = {
